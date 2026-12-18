@@ -201,7 +201,7 @@
                         </td>
 
                         <td class="px-6 py-4 whitespace-nowrap">
-                            {{ score . total }}
+                            {{ Number(score.total || 0).toFixed(2) }}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             {{ score . result_name ? score . result_name : score . middle_result_name }}

@@ -8,20 +8,25 @@ use App\Http\Requests\Score\CreateMultipleStudentsScoreRequest;
 use App\Http\Requests\Score\CreateScoreRequest;
 use App\Imports\StudentScoreImport;
 use App\Models\Country;
+use App\Models\Score;
+use App\Models\SkippedGradeSubject;
 use App\Models\Student;
 use App\Models\StudentResult;
 use App\Models\SubGrade;
 use App\Models\Subject;
 use App\Models\User;
 use App\Models\Year;
+use App\Traits\CalculateStudentResultTrait;
 use Illuminate\Http\Request;
 use Maatwebsite\Excel\Facades\Excel;
 
 class StudentResultController extends Controller
 {
+    use CalculateStudentResultTrait;
+
     public function index(Request $request)
     {
-        $query = StudentResult::query()->with(['student:id,name,father_name,country_id,fa_name,fa_father_name,uuid,id_number,email', 'middleResult:id,name', 'subGrade:id,full_name', 'teacher:id,name']);
+        $query = StudentResult::query()->with(['student:id,name,father_name,country_id,fa_name,fa_father_name,uuid,id_number,email', 'middleResult:id,name', 'subGrade:id,full_name,grade_id', 'subGrade.grade', 'teacher:id,name']);
 
         // Filter by student_id (id_number)
         if ($request->student_id) {
@@ -68,6 +73,29 @@ class StudentResultController extends Controller
         }
 
         $scores = $query->paginate(350)->withQueryString();
+
+        $studentScores = Score::whereIn('student_id', $scores->pluck('student_id'))
+            ->whereIn('sub_grade_id', $scores->pluck('sub_grade_id'))
+            ->whereIn('year', $scores->pluck('year'))
+            ->get(['student_id', 'sub_grade_id', 'year', 'subject_id', 'type', 'total', 'is_passed'])
+            ->groupBy(fn ($score) => $score->student_id . ':' . $score->sub_grade_id . ':' . $score->year);
+
+        $skippedSubjects = SkippedGradeSubject::whereIn('sub_grade_id', $scores->pluck('sub_grade_id'))
+            ->whereIn('year', $scores->pluck('year'))
+            ->get(['sub_grade_id', 'year', 'subject_id'])
+            ->groupBy(fn ($subject) => $subject->sub_grade_id . ':' . $subject->year);
+
+        foreach ($scores as $score) {
+            $studentKey = $score->student_id . ':' . $score->sub_grade_id . ':' . $score->year;
+            $classKey = $score->sub_grade_id . ':' . $score->year;
+            $excludedSubjects = $skippedSubjects->get($classKey, collect())->pluck('subject_id')->unique();
+
+            $this->calculateStudentResult($score->subGrade->grade, $score, $studentScores->get($studentKey, collect()), $excludedSubjects);
+
+            if ($request->exam_type == 'midterm' || ! $score->final) {
+                $score->result_name = $score->middle_result_name;
+            }
+        }
 
         $grades = SubGrade::whereIsActive(true)->get();
         $years = Year::all(['id', 'name']);

@@ -8,39 +8,28 @@ use App\Models\SkippedGradeSubject;
 
 trait CalculateStudentResultTrait
 {
-    private function calculateStudentResult($grade, $studentResult)
+    private function calculateStudentResult($grade, $studentResult, $scores = null, $skippedSubjects = null)
     {
         $studentResultWhere = [
             'student_id' => $studentResult->student_id,
             'sub_grade_id' => $studentResult->sub_grade_id,
             'year' => $studentResult->year,
         ];
-        $skippedSubjects = SkippedGradeSubject::where('sub_grade_id', $studentResult->sub_grade_id)
+        $skippedSubjects = $skippedSubjects ?? SkippedGradeSubject::where('sub_grade_id', $studentResult->sub_grade_id)
             ->where('year', $studentResult->year)
             ->distinct()
             ->pluck('subject_id');
         $skippedSubjectsCount = $skippedSubjects->count();
 
-        $firstTerm = Score::where($studentResultWhere)
-            ->whereNotIn('subject_id', $skippedSubjects)
-            ->where('type', 1)->sum('total');
-        $secondTerm = Score::where($studentResultWhere)
-            ->whereNotIn('subject_id', $skippedSubjects)
-            ->where('type', 2)->sum('total');
+        $scores = $scores ?? Score::where($studentResultWhere)->get(['subject_id', 'type', 'total', 'is_passed']);
+        $scores = $scores->whereNotIn('subject_id', $skippedSubjects);
+        $firstTerm = $scores->where('type', 1)->sum('total');
+        $secondTerm = $scores->where('type', 2)->sum('total');
         $final = $firstTerm + $secondTerm;
 
-        $firstTermSubjectPassedCount = Score::where($studentResultWhere)
-            ->whereNotIn('subject_id', $skippedSubjects)
-            ->where(['type' => 1, 'is_passed' => true])
-            ->count();
-        $secondTermSubjectPassedCount = Score::where($studentResultWhere)
-            ->whereNotIn('subject_id', $skippedSubjects)
-            ->where(['type' => 2, 'is_passed' => true])
-            ->count();
-        $finalSubjectPassedCount = Score::where($studentResultWhere)
-            ->whereNotIn('subject_id', $skippedSubjects)
-            ->where(['type' => 3, 'is_passed' => true])
-            ->count();
+        $firstTermSubjectPassedCount = $scores->where('type', 1)->where('is_passed', true)->count();
+        $secondTermSubjectPassedCount = $scores->where('type', 2)->where('is_passed', true)->count();
+        $finalSubjectPassedCount = $scores->where('type', 3)->where('is_passed', true)->count();
 
         $middleMaxScore = $grade->middle_max_number - ($skippedSubjectsCount * 40);
         $finalMaxScore = $grade->final_max_number - ($skippedSubjectsCount * 60);
