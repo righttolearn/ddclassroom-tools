@@ -53,6 +53,7 @@ Route::middleware(['auth', 'verified', '2fa'])->group(function () {
 
     Route::post('general-attendance-score', [AttendanceLogController::class, 'generalAttendanceScore'])->middleware('permission:attendance.edit')->name('general-attendance-score');
     Route::get('create-student-shoqa-score', [ShoqaController::class, 'createStudentShoqaScore'])->middleware('permission:attendance.create');
+    Route::get('student-shoqa-score-preview', [ShoqaController::class, 'studentShoqaScorePreview'])->middleware('permission:attendance.create')->name('student-shoqa-score.preview');
     Route::get('clear-all-attendance-log', [AttendanceLogController::class, 'clearAllAttendanceLog'])->middleware('permission:attendance.delete');
     Route::get('/', [HomeController::class, 'index'])->middleware('permission:dashboard.view');
     Route::get('/dashboard', [HomeController::class, 'index'])->middleware('permission:dashboard.view')->name('dashboard');

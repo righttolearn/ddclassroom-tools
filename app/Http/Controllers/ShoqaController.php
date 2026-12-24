@@ -5,6 +5,9 @@ namespace App\Http\Controllers;
 use App\Exports\ExportAttendanceShoqa;
 use App\Exports\ExportShoqa;
 use App\Models\SubGrade;
+use App\Models\Attendance;
+use App\Models\AttendanceLog;
+use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Year;
 use Illuminate\Http\Request;
@@ -55,5 +58,60 @@ class ShoqaController extends Controller
         ];
 
         return inertia('Shoqa/CreateStudentShoqaScore', ['examTypes' => $types, 'subGrades' => $subGrades, 'years' => $years]);
+    }
+
+    public function studentShoqaScorePreview(Request $request)
+    {
+        $request->validate([
+            'sub_grade_id' => ['required', 'integer', 'exists:sub_grades,id'],
+            'year' => ['required', 'integer', 'exists:years,name'],
+            'type' => ['required', 'integer', 'in:1,2'],
+        ]);
+
+        $students = Student::where('sub_grade_id', $request->sub_grade_id)
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get(['id', 'id_number', 'name', 'last_name', 'fa_name', 'fa_last_name']);
+
+        $studentIds = $students->pluck('id');
+        $logCounts = AttendanceLog::whereIn('student_id', $studentIds)
+            ->where('sub_grade_id', $request->sub_grade_id)
+            ->where('year', $request->year)
+            ->where('first_term', $request->type == 1)
+            ->selectRaw('student_id, count(*) as total')
+            ->groupBy('student_id')
+            ->pluck('total', 'student_id');
+
+        $records = Attendance::whereIn('student_id', $studentIds)
+            ->where('sub_grade_id', $request->sub_grade_id)
+            ->where('year', $request->year)
+            ->where('type', $request->type)
+            ->get(['student_id', 'total_class_hours', 'present', 'absent', 'permission'])
+            ->keyBy('student_id');
+
+        $students = $students->map(function ($student) use ($logCounts, $records) {
+            $record = $records->get($student->id);
+
+            return [
+                'id' => $student->id,
+                'id_number' => $student->id_number,
+                'name' => trim(($student->fa_name ?: $student->name).' '.($student->fa_last_name ?: $student->last_name)),
+                'attendance_logs' => (int) ($logCounts[$student->id] ?? 0),
+                'has_record' => (bool) $record,
+                'record' => $record ? [
+                    'total_class_hours' => $record->total_class_hours,
+                    'present' => $record->present,
+                    'absent' => $record->absent,
+                    'permission' => $record->permission,
+                ] : null,
+            ];
+        });
+
+        return response()->json([
+            'student_count' => $students->count(),
+            'students_with_logs' => $students->where('attendance_logs', '>', 0)->count(),
+            'students_with_records' => $students->where('has_record', true)->count(),
+            'students' => $students->values(),
+        ]);
     }
 }
