@@ -26,6 +26,7 @@ class SubGradeRequest extends FormRequest
         return [
             'id' => ['nullable', 'integer', 'exists:sub_grades,id'],
             'level' => ['nullable', 'string'],
+            'fa_name' => ['nullable', 'string', 'max:255'],
             'country_id' => ['required', 'integer', 'exists:countries,id'],
             'grade_id' => ['required', 'numeric', 'exists:grades,id'],
             'location' => ['required', 'string'],

@@ -108,7 +108,7 @@
                         </tr>
                         <tr>
                             <th>صنف</th>
-                            <th class="text-start">{{ $studentResult->subGrade->name }}</th>
+                            <th class="text-start">{{ $studentResult->subGrade->fa_name ?: $studentResult->subGrade->name }}</th>
                         </tr>
                     </table>
                     <br>

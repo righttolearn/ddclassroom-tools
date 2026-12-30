@@ -58,6 +58,10 @@
                                             Name
                                         </th>
 
+                                        <th class="px-6 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                            Farsi Name
+                                        </th>
+
                                         <th
                                             class="px-6 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">
                                             Country
@@ -89,6 +93,9 @@
                                         <td class="px-6 py-4 text-left whitespace-nowrap text-sm text-gray-500">
                                             <span @click="edit(subGrade)" class="text-gray-900 font-medium"
                                                 v-text="subGrade.name"> </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-right whitespace-nowrap text-sm text-gray-500" dir="rtl">
+                                            {{ subGrade.fa_name || 'not-set' }}
                                         </td>
                                         <td class="px-6 py-4 text-left whitespace-nowrap text-sm text-gray-500">
                                             {{ subGrade.country?.name || '-' }}
@@ -234,6 +241,16 @@
                                                         <p class="mt-2 text-sm text-red-500" v-if="errors.grade_id">
                                                             {{ errors . grade_id }}
                                                         </p>
+                                                    </div>
+
+                                                    <!-- Year -->
+                                                    <div class="sm:col-span-6">
+                                                        <label for="fa_name" class="block text-sm font-medium text-gray-700">Farsi Name</label>
+                                                        <div class="mt-1 flex rounded-md shadow-sm">
+                                                            <input type="text" placeholder="نام صنف به فارسی" v-model="form.fa_name" name="fa_name" id="fa_name" dir="rtl"
+                                                                class="flex-1 focus:ring-indigo-500 focus:border-indigo-500 block w-full min-w-0 rounded-md sm:text-sm border-gray-300">
+                                                        </div>
+                                                        <p class="mt-2 text-sm text-red-500" v-if="errors.fa_name">{{ errors.fa_name }}</p>
                                                     </div>
 
                                                     <!-- Year -->
@@ -422,6 +439,7 @@
         country_id: '',
         grade_id: '',
         year: '',
+        fa_name: '',
         id: null,
     });
 
@@ -507,6 +525,7 @@
         form.country_id = '';
         form.grade_id = '';
         form.year = '';
+        form.fa_name = '';
         form.level = null;
         form.location = null;
     }
@@ -519,6 +538,7 @@
         form.level = subGrade.level;
         form.year = subGrade.year;
         form.location = subGrade.location;
+        form.fa_name = subGrade.fa_name || '';
         form.is_active = subGrade.is_active;
     }
 </script>
