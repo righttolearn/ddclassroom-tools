@@ -19,7 +19,7 @@ class SubGradeController extends Controller
         if ($request->name) {
             $name = $request->name;
             $query->where(function ($query) use ($name) {
-                $query->whereAny(['name', 'full_name', 'location', 'level'], 'like', "%$name%");
+            $query->whereAny(['name', 'fa_name', 'full_name', 'location', 'level'], 'like', "%$name%");
             });
         }
 
@@ -66,6 +66,7 @@ class SubGradeController extends Controller
 
         $data = [
             'name' => $grade->name.' '.$request->level,
+            'fa_name' => $request->fa_name ?: (($grade->fa_name ?: $grade->number).' '.$request->level),
             'full_name' => $fullName,
             'level' => $request->level,
             'location' => $request->location,

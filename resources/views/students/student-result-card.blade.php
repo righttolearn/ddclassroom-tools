@@ -8,7 +8,7 @@
 
     <!-- Bootstrap CSS -->
     <link href="{{ asset('assets/bootstrap/css/bootstrap.rtl.min.css') }}" rel="stylesheet">
-    <title>اطلاعنامه {{ $student->fa_name }} {{ $student->fa_father_name }} - {{ $student->subGrade->name }}</title>
+    <title>اطلاعنامه {{ $student->fa_name }} {{ $student->fa_father_name }} - {{ $student->subGrade->fa_name ?: $student->subGrade->name }}</title>
     <link href="{{ asset('assets/css/student-result-card.css') }}" rel="stylesheet">
 </head>
 

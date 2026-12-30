@@ -33,7 +33,7 @@
             <tr>
                 <th>{{ $english ? 'Class' : 'صنف' }}</th>
                 <th class="text-start">
-                    {{ $english ? 'Grade ' . $studentResult->subGrade->grade_id . ' ' . $studentResult->subGrade->level : $studentResult->subGrade->name }}
+                    {{ $english ? $studentResult->subGrade->name : ($studentResult->subGrade->fa_name ?: $studentResult->subGrade->name) }}
                 </th>
             </tr>
         </table>
