@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Score;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ScoreRequest extends FormRequest
@@ -21,7 +22,11 @@ class ScoreRequest extends FormRequest
      */
     public function rules(): array
     {
-        $maxScore = $this->type == 1 ? 60 : 100;
+        $score = $this->route('score');
+        $isGradeNine = $score instanceof Score
+            && $score->subGrade?->grade?->number == 9;
+
+        $maxScore = $isGradeNine || $this->type != 1 ? 100 : 60;
 
         return [
             'total' => ['required', 'numeric', 'min:0', "max:$maxScore"],
