@@ -6,6 +6,7 @@ use App\Enums\SubjectMinScoreEnum;
 use App\Enums\UserTypeEnum;
 use App\Http\Requests\Score\CreateMultipleStudentsScoreRequest;
 use App\Http\Requests\Score\MultipleStudentRequest;
+use App\Http\Requests\Score\SingleStudentScoreRequest;
 use App\Http\Requests\ScoreRequest;
 use App\Imports\StudentScoreImport;
 use App\Models\Score;
@@ -49,7 +50,10 @@ class ScoreController extends Controller
         }
 
         $scores = $query->paginate(300);
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $subjects = Subject::all(['id', 'name']);
         $years = Year::all(['id', 'name']);
 
@@ -59,7 +63,10 @@ class ScoreController extends Controller
     public function create()
     {
         $teachers = User::whereUserTypeId(UserTypeEnum::Teacher)->get();
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $subjects = Subject::all(['id', 'name']);
         $years = Year::all(['id', 'name']);
         $types = [['id' => 1, 'name' => 'Midterm Exam'], ['id' => 2, 'name' => 'Final Exam']];
@@ -86,7 +93,10 @@ class ScoreController extends Controller
     public function createScores()
     {
         $teachers = User::whereUserTypeId(UserTypeEnum::Teacher)->get();
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $subjects = Subject::all(['id', 'name']);
         $years = Year::all(['id', 'name']);
         $types = [['id' => 1, 'name' => 'Midterm Exam'], ['id' => 2, 'name' => 'Final Exam']];
@@ -109,6 +119,63 @@ class ScoreController extends Controller
             'midtermSuccessScore' => $midtermSuccessScore,
             'finalSuccessScore' => $finalSuccessScore,
         ]);
+    }
+
+    public function createSingleStudentScores()
+    {
+        $teachers = User::whereUserTypeId(UserTypeEnum::Teacher)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
+        $subjects = Subject::all(['id', 'name']);
+        $years = Year::all(['id', 'name']);
+        $types = [['id' => 1, 'name' => 'Midterm Exam'], ['id' => 2, 'name' => 'Final Exam']];
+
+        $midterScores = new SubjectScore(1);
+        $finalScores = new SubjectScore(2);
+
+        return inertia('Score/CreateSingleStudentScores', [
+            'subjects' => $subjects,
+            'skippedSubjects' => SkippedGradeSubject::get(['sub_grade_id', 'year', 'subject_id']),
+            'types' => $types,
+            'teachers' => $teachers,
+            'grades' => $grades,
+            'years' => $years,
+            'midtermScores' => $midterScores->getAll(),
+            'finalScores' => $finalScores->getAll(),
+        ]);
+    }
+
+    public function storeSingleStudentScores(SingleStudentScoreRequest $request)
+    {
+        $student = Student::findOrFail($request->student_id);
+        $grade = SubGrade::findOrFail($request->sub_grade_id)->grade;
+        $saved = 0;
+
+        DB::beginTransaction();
+
+        try {
+            foreach ($request->scores as $scoreData) {
+                $request->merge([
+                    'subject_id' => $scoreData['subject_id'],
+                ]);
+
+                $scoreData['moodle_id'] = $student->id_number;
+
+                if ($this->storeScore($request, (object) $scoreData, $grade)) {
+                    $saved++;
+                }
+            }
+
+            DB::commit();
+        } catch (Exception $exception) {
+            DB::rollback();
+
+            throw $exception;
+        }
+
+        return back()->with('success', $saved.' subject scores saved successfully.');
     }
 
     public function store(MultipleStudentRequest $request)
@@ -138,7 +205,10 @@ class ScoreController extends Controller
     public function edit($id)
     {
         $score = Score::with(['student:id,name,father_name', 'subGrade:id,name', 'subject'])->find($id);
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
 
         $retakeOpportunity = null;
         $selectedChance = 'first';
@@ -301,7 +371,10 @@ class ScoreController extends Controller
 
     public function createMultipleStudentScores()
     {
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $years = Year::all(['id', 'name']);
         $subjects = Subject::all(['id', 'name']);
         $teachers = User::whereUserTypeId(UserTypeEnum::Teacher)->get();
@@ -321,7 +394,10 @@ class ScoreController extends Controller
 
     public function deleteScores()
     {
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $subjects = Subject::all(['id', 'name']);
         $years = Year::all(['id', 'name']);
         $types = [['id' => 1, 'name' => 'Midterm Exam'], ['id' => 2, 'name' => 'Final Exam']];
@@ -383,7 +459,10 @@ class ScoreController extends Controller
 
     public function createMidtermScoreBasedOnFinal()
     {
-        $grades = SubGrade::whereIsActive(true)->get();
+        $grades = SubGrade::whereIsActive(true)
+            ->orderBy('country_id')
+            ->orderBy('grade_id')
+            ->get();
         $subjects = Subject::all(['id', 'name']);
         $years = Year::all(['id', 'name']);
 
