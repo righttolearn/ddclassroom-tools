@@ -149,6 +149,8 @@ Route::middleware(['auth', 'verified', '2fa'])->group(function () {
         Route::get('student-score', 'index')->middleware('permission:scores.view')->name('student-score.index');
         Route::get('student-score/create', 'create')->middleware('permission:scores.create')->name('student-score.create');
         Route::get('student-score/create-scores', 'createScores')->middleware('permission:scores.create')->name('student-score.create-scores');
+        Route::get('student-score/create-single-student', 'createSingleStudentScores')->middleware('permission:scores.create')->name('student-score.create-single-student');
+        Route::post('student-score/store-single-student', 'storeSingleStudentScores')->middleware('permission:scores.create')->name('student-score.store-single-student');
         Route::get('student-score/delete-scores', 'deleteScores')->middleware('permission:scores.delete')->name('student-score.delete-scores');
         Route::get('student-score/{score}/edit', 'edit')->middleware('permission:scores.edit');
         Route::post('student-score', 'store')->middleware('permission:scores.create')->name('student-score.store');
